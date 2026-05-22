@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spy Hunter - ปฏิบัติการล่าทรชนค่าย (ระบบออนไลน์ป้องกันแฮก)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        .cyber-font {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        /* Print Media Styles Optimization */
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+            #main-app-container, #lobby-waiting-screen, #admin-auth-modal {
+                display: none !important;
+            }
+            #print-area {
+                display: block !important;
+                background-color: white !important;
+                color: black !important;
+                width: 100% !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+            }
+            .print-card-box {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-rose-500 selection:text-slate-900">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-4">
+        <div class="text-center space-y-4">
+            <div class="inline-block p-4 bg-red-950/20 border border-red-500/30 rounded-2xl animate-pulse">
+                <i class="fa-solid fa-sync text-4xl text-red-500 animate-spin"></i>
+            </div>
+            <h2 class="text-lg font-bold cyber-font text-red-400 tracking-wider">CONNECTING TO SECURE NETWORK...</h2>
+            <p class="text-xs text-slate-500">กำลังเชื่อมต่อฐานข้อมูล Google Sheets หลังบ้านด้วยความปลอดภัยสูง</p>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="hidden fixed inset-0 bg-slate-950 z-40 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-red-950/60 w-full max-w-md rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-red-500/10 rounded-full blur-2xl"></div>
+            
+            <div class="text-center space-y-2 mb-6">
+                <div class="w-12 h-12 bg-red-600/20 text-red-500 rounded-2xl flex items-center justify-center text-xl mx-auto border border-red-900/50">
+                    <i class="fa-solid fa-fingerprint animate-pulse"></i>
+                </div>
+                <h2 class="text-xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-amber-400 cyber-font">AGENT REGISTRATION</h2>
+                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">ลงทะเบียนเข้าประจำการด้วย Google Sheets (ระบบกันแฮก)</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="login-codename" class="block text-xs text-slate-400 mb-1.5 font-semibold">ป้อนชื่อเล่น / โค้ดเนมสายสืบของคุณ</label>
+                    <input type="text" id="login-codename" 
+                           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-red-500 transition-all text-center font-bold" 
+                           placeholder="เช่น ผู้กองโจเซฟ, น้องครีม">
+                </div>
+
+                <div class="bg-slate-950 border border-slate-850 p-3.5 rounded-xl text-xs text-slate-400 space-y-1.5">
+                    <span class="font-bold text-red-400 block mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved text-xs"></i> การป้องกันการแฮกข้อมูลฝั่งผู้เล่น:
+                    </span>
+                    <p>• ระบบนี้ปิดกั้นไม่ให้สายลับคนอื่นแฮกแอบดูเป้าหมายหรือผู้ที่จะมาล่าคุณผ่านเครื่องมือเบราว์เซอร์ได้สำเร็จ 100%</p>
+                    <p>• เซิร์ฟเวอร์หลังบ้านจะจัดสรรและส่งสัญญาความลับของตนเองให้ผู้ถือเครื่องคนนั้นโดยตรงเท่านั้น</p>
+                </div>
+
+                <button id="btn-login" class="w-full bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-red-600/15 active:scale-[0.98] text-sm">
+                    <i class="fa-solid fa-shield-halved mr-1"></i> ยืนยันรหัสเข้าสู่ล็อบบี้
+                </button>
+            </div>
+            
+            <div class="mt-6 pt-4 border-t border-slate-800 text-center">
+                <button id="btn-switch-to-gm-trigger" onclick="openAdminAuthModal()" class="text-xs text-red-400 hover:text-red-300 transition-colors font-semibold">
+                    <i class="fa-solid fa-user-gear mr-1"></i> เข้าประจำการโหมดแผงควบคุมสตาฟ (GM Admin Only)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lobby/Waiting Screen -->
+    <div id="lobby-waiting-screen" class="hidden fixed inset-0 bg-slate-950 z-30 flex flex-col overflow-y-auto p-4 sm:p-6">
+        <div class="max-w-4xl w-full mx-auto my-auto space-y-6">
+            
+            <!-- Lobby Info Header -->
+            <div class="bg-slate-900 border border-red-950/40 rounded-3xl p-6 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="absolute -top-10 -left-10 w-32 h-32 bg-red-600/5 rounded-full blur-2xl"></div>
+                
+                <div class="space-y-2 text-center md:text-left">
+                    <div class="flex items-center justify-center md:justify-start gap-2.5">
+                        <span class="w-2.5 h-2.5 bg-yellow-500 rounded-full animate-ping"></span>
+                        <h2 class="text-xl font-bold tracking-wider text-amber-400 cyber-font">AGENT WAITING LOBBY</h2>
+                    </div>
+                    <p class="text-xs text-slate-400 max-w-lg">
+                        ลงทะเบียนสำเร็จแล้ว! ยินดีต้อนรับเจ้าหน้าที่ <strong id="lobby-user-welcome" class="text-red-400"></strong> ขณะนี้กองบัญชาการกำลังจัดเตรียมระบบเครือข่ายความปลอดภัย กรุณารอสตาฟกดปล่อยตัวเพื่อเริ่มปฏิบัติการพร้อมกัน
+                    </p>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-850 px-6 py-4 rounded-2xl text-center min-w-[150px] shadow-lg shadow-black/40">
+                    <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-widest">สายลับออนไลน์ตอนนี้</span>
+                    <span id="lobby-connected-count" class="text-3xl font-bold text-red-500 cyber-font animate-pulse">0</span>
+                    <span class="text-xs text-slate-400 block font-semibold mt-0.5">นายแบบเรียลไทม์</span>
+                </div>
+            </div>
+
+            <!-- List of Connected Agents -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <h3 class="text-sm font-bold text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-red-500"></i> สมาชิกที่ออนไลน์เข้ามารายงานตัวแล้ว
+                    </h3>
+                    <span class="text-xs text-slate-500 font-mono">LIVE SYNC DATA</span>
+                </div>
+
+                <div id="lobby-agents-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[300px] overflow-y-auto pr-2">
+                    <!-- Loaded dynamically in JS -->
+                </div>
+            </div>
+
+            <!-- Quick Access bar for GM in Lobby Screen -->
+            <div id="lobby-gm-panel" class="hidden bg-red-950/25 border border-red-900/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-user-gear text-red-400 text-xl animate-spin-slow"></i>
+                    <div class="text-left text-xs">
+                        <span class="font-bold text-red-400 block">บัญชาการโดย: GM_ADMIN</span>
+                        <span class="text-slate-400 text-[11px]">เมื่อทุกคนลงทะเบียนครบ สั่งเริ่มระบบคดีออนไลน์ได้ทันที</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button id="lobby-btn-start" class="w-full sm:w-auto bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-lg shadow-red-600/20 transition-all active:scale-95">
+                        <i class="fa-solid fa-power-off mr-1 animate-pulse"></i> เริ่มปฏิบัติการและสุ่มมอบภารกิจ!
+                    </button>
+                    <button id="lobby-btn-logout" class="bg-slate-800 hover:bg-slate-750 text-slate-300 text-xs px-3 py-2.5 rounded-xl border border-slate-700 transition-colors">
+                        ออกจากแอดมิน
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Interactive App Wrapper -->
+    <div id="main-app-container" class="flex-grow flex flex-col hidden">
+        <!-- Header -->
+        <header class="border-b border-red-950/40 bg-slate-900/95 backdrop-blur sticky top-0 z-30 shadow-lg shadow-red-950/10">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-gradient-to-tr from-red-600 to-amber-600 rounded-xl shadow-lg shadow-red-600/20 text-white">
+                        <i class="fa-solid fa-crosshairs text-xl animate-pulse"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-amber-400 cyber-font">
+                                SPY HUNTER: ASSASSIN LOOP
+                            </h1>
+                            <span class="text-[9px] bg-red-950/80 text-red-400 border border-red-900/40 px-1.5 py-0.5 rounded font-bold uppercase tracking-widest animate-pulse">GAME RUNNING</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 font-medium">ระบบล่าสายสืบค่ายประมวลผลความลับผ่าน Google Sheets ป้องกันการแฮก 100%</p>
+                    </div>
+                </div>
+                
+                <!-- Quick Stats -->
+                <div class="flex gap-2 text-center text-xs">
+                    <div class="bg-slate-800/40 px-3 py-1 rounded-lg border border-slate-750">
+                        <span class="block text-[9px] text-slate-400">เจ้าหน้าที่ค่าย</span>
+                        <span id="stat-total-players" class="text-sm font-bold text-red-400 cyber-font">0</span>
+                    </div>
+                    <div class="bg-slate-800/40 px-3 py-1 rounded-lg border border-slate-750">
+                        <span class="block text-[9px] text-slate-400">ปิดคดีรวม</span>
+                        <span id="stat-total-completed" class="text-sm font-bold text-emerald-400 cyber-font">0</span>
+                    </div>
+                    <!-- User Auth Info -->
+                    <div class="bg-red-950/20 px-3 py-1 rounded-lg border border-red-900/30 flex items-center gap-2">
+                        <div class="text-left">
+                            <span class="text-[9px] text-slate-400 block font-semibold leading-none">โค้ดเนมปัจจุบัน:</span>
+                            <span id="current-user-display" class="text-xs font-bold text-amber-400">Unloaded</span>
+                        </div>
+                        <button id="btn-logout" class="text-slate-400 hover:text-red-400 transition-colors pl-1" title="ออกจากระบบ">
+                            <i class="fa-solid fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: User Warrant & Live Rankings -->
+            <div class="space-y-6 lg:col-span-1">
+                
+                <!-- My Private Mission Card (Only shown if logged in) -->
+                <div id="my-mission-section" class="bg-gradient-to-b from-red-950/20 to-slate-900 border border-red-900/40 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-red-600/5 rounded-full blur-xl"></div>
+                    
+                    <h2 class="text-sm font-bold mb-3 flex items-center justify-between text-red-400 border-b border-red-950/50 pb-2">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved animate-pulse"></i> บัตรประจำตัวสายสืบ (My Warrant)
+                        </span>
+                        <span class="text-[9px] bg-red-950 text-red-400 px-1.5 py-0.2 rounded font-mono font-bold">TOP SECRET</span>
+                    </h2>
+
+                    <div id="my-card-content" class="space-y-3">
+                        <div class="text-center py-6">
+                            <i class="fa-solid fa-spinner animate-spin text-red-500 mb-2"></i>
+                            <p class="text-xs text-slate-400">กำลังดาวน์โหลดบัตรข้อมูลลับของคุณ...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bounty Leaderboard Section -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col max-h-[350px]">
+                    <h2 class="text-sm font-semibold mb-3 flex items-center justify-between text-amber-400">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-trophy"></i> ทำเนียบยอดนักล่าชีต (Google Sheets Leaderboard)
+                        </span>
+                        <span class="text-[9px] text-slate-500 font-mono">LIVE</span>
+                    </h2>
+                    
+                    <div class="overflow-y-auto flex-grow space-y-2 pr-1" id="leaderboard-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Active Game Loop Scheme -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <h2 class="text-xs font-bold flex items-center gap-1.5 text-slate-300">
+                            <i class="fa-solid fa-link text-red-500"></i> โครงข่ายวงจรการล่ารวม (Camp Loop Visual)
+                        </h2>
+                        <span id="loop-status-badge" class="text-[9px] bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 px-1.5 py-0.2 rounded font-semibold">วงจรสมบูรณ์</span>
+                    </div>
+                    <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-850 max-h-[110px] overflow-y-auto text-[11px] text-slate-400 pr-1 leading-relaxed font-mono animate-pulse" id="loop-chain-preview">
+                        กำลังดึงข้อมูลสลากจากหลังบ้าน...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Warrants Control & Cards (For Admin / Global View) -->
+            <div class="lg:col-span-2 space-y-4">
+                
+                <!-- Filters and Control panel -->
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3 shadow-lg">
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-3">
+                        <div class="relative w-full md:w-64">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500 text-xs">
+                                <i class="fa-solid fa-search"></i>
+                            </span>
+                            <input type="text" id="search-player-input" 
+                                   class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-red-500" 
+                                   placeholder="ค้นหาสมาชิก, เหยื่อ หรือคดี...">
+                        </div>
+                        
+                        <!-- Filters -->
+                        <div class="flex gap-1.5 w-full md:w-auto overflow-x-auto text-[11px] font-semibold">
+                            <button onclick="filterCards('all')" id="filter-btn-all" class="px-3 py-1.5 rounded-lg bg-red-600 text-white transition-colors">
+                                ทั้งหมด
+                            </button>
+                            <button onclick="filterCards('active')" id="filter-btn-active" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors">
+                                กำลังปฏิบัติภารกิจ
+                            </button>
+                            <button onclick="filterCards('arrested')" id="filter-btn-arrested" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors">
+                                โดนจับกุม/ติดคุก
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- GM / Admin Panel Switcher & Tools -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-850">
+                        <button onclick="openAdminAuthModal()" class="text-xs text-red-500 hover:text-red-400 font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-user-gear"></i> <span id="gm-panel-btn-text">เปิดแผงสตาฟ/GM ควบคุมส่วนกลาง</span>
+                        </button>
+                        
+                        <div class="flex gap-2 w-full sm:w-auto justify-end">
+                            <button id="btn-print-cards" class="text-[11px] bg-slate-800 hover:bg-slate-750 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 transition-colors">
+                                <i class="fa-solid fa-print mr-1"></i> พิมพ์การ์ด A4
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hidden GM Control Section -->
+                    <div id="gm-control-section" class="hidden pt-3 border-t border-red-950/50 bg-red-950/5 p-3 rounded-xl border border-red-900/20 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xs font-bold text-red-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-radiation animate-spin-slow"></i> MASTER GM ADMIN CONTROL (SECURE)
+                            </h3>
+                            <button id="btn-close-gm" class="text-slate-400 hover:text-slate-200 text-xs">
+                                <i class="fa-solid fa-xmark"></i> ปิดแผงควบคุม
+                            </button>
+                        </div>
+
+                        <!-- Bulk register / Reset -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <div class="space-y-2">
+                                <label class="block font-semibold text-slate-300">เครื่องมือจำลองข้อมูล (สตาฟแนะนำแก้ไขจริงบนชีตได้ทันที)</label>
+                                <div class="flex gap-2">
+                                    <button id="btn-quick-fill-50" class="bg-slate-800 hover:bg-slate-750 text-slate-300 py-2 px-3 rounded-lg transition-colors border border-slate-700 w-full font-semibold">
+                                        <i class="fa-solid fa-bolt text-yellow-500 mr-1"></i> จำลองผู้เล่นด่วนเข้า Google Sheet (50 คน)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 bg-slate-950/60 p-3 rounded-xl border border-slate-850">
+                                <span class="font-bold text-amber-500 block">คำสั่งระดับวิกฤต (Danger Zone):</span>
+                                <p class="text-[10px] text-slate-400">คำสั่งเหล่านี้มีการตรวจสอบ Admin Passcode ของท่านบนคลาวด์อย่างเคร่งครัด</p>
+                                <div class="flex flex-col gap-2">
+                                    <button id="btn-rematch-loop" class="bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 text-white font-bold py-2 rounded-lg flex-1">
+                                        <i class="fa-solid fa-sync mr-1"></i> เริ่มจับคู่คละสัญญาล่าและเปิดเกม (Start Game)
+                                    </button>
+                                    <button id="btn-stop-game" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-lg flex-1 transition-colors">
+                                        <i class="fa-solid fa-hand mr-1"></i> ดึงผู้เล่นทุกคนกลับห้อง Lobby
+                                    </button>
+                                    <button id="btn-reset-all" class="bg-slate-800 hover:bg-slate-750 text-red-400 border border-red-900/40 py-2 rounded-lg font-bold">
+                                        ล้างตารางและรายชื่อบน Google Sheet ทั้งหมด
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="cards-container">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+                
+                <!-- Empty State for Cards -->
+                <div id="cards-empty-state" class="text-center py-20 bg-slate-900/40 border border-dashed border-slate-800 rounded-3xl">
+                    <i class="fa-solid fa-fingerprint text-5xl text-slate-700 mb-3 block"></i>
+                    <h3 class="text-base font-semibold text-slate-400">ยังไม่มีข้อมูลผู้เข้าร่วมบน Google Sheets</h3>
+                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto px-4">กรุณากดลงทะเบียนผู้เล่นทางด้านหน้าเพื่อรายงานตัว หรือใช้ปุ่มจำลองรายชื่อเข้า Google Sheets ในหน้าแผงควบคุมสตาฟด้านล่าง!</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Admin Authentication Modal (เพื่อป้อนรหัสแอดมินล็อกสิทธิ์ดูหลังบ้าน) -->
+    <div id="admin-auth-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-slate-900 border border-red-500/30 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+            <div class="text-center space-y-1">
+                <i class="fa-solid fa-key text-red-500 text-2xl animate-pulse"></i>
+                <h3 class="text-lg font-bold text-red-400 cyber-font">ADMIN PASSCODE REQUIRED</h3>
+                <p class="text-xs text-slate-400">กรุณากรอกรหัสผ่านเพื่อยืนยันสิทธิ์สตาฟควบคุม / ปลดล็อกข้อมูลเป้าหมายคดีดิบทั้งหมด</p>
+            </div>
+            <div>
+                <input type="password" id="admin-passcode-input" 
+                       class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-700 focus:outline-none focus:border-red-500 text-center font-bold font-mono tracking-widest" 
+                       placeholder="ป้อนรหัสผ่าน (เริ่มต้น 1234)">
+            </div>
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeAdminAuthModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-4 py-2 rounded-xl transition-colors">
+                    ยกเลิก
+                </button>
+                <button id="btn-submit-admin-auth" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-5 py-2 rounded-xl transition-all">
+                    ปลดล็อกห้องสตาฟ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Mission Verification -->
+    <div id="verify-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-red-500/20 to-amber-500/20 px-5 py-4 border-b border-slate-800 flex justify-between items-center">
+                <h3 class="text-base font-bold text-red-400 flex items-center gap-2">
+                    <i class="fa-solid fa-handcuffs"></i> รายงานคดีจับกุมสำเร็จ (เคลมคะแนน Google Sheet)
+                </h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-200 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-850 text-xs">
+                    <div>
+                        <span class="text-[10px] text-slate-500 block font-semibold uppercase">เจ้าหน้าที่ผู้ปิดคดี:</span>
+                        <span id="modal-player-name" class="font-bold text-slate-200">นักสืบ A</span>
+                    </div>
+                    <div class="border-l border-slate-850 pl-3">
+                        <span class="text-[10px] text-red-400 block font-semibold uppercase">ทรชนที่โดนจับ:</span>
+                        <span id="modal-target-name" class="font-bold text-amber-400">ชื่อเป้าหมาย</span>
+                    </div>
+                </div>
+                
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-850">
+                    <span class="text-[10px] text-slate-500 block font-semibold uppercase mb-1">คดีพฤติกรรมเป้าหมายที่จับกุม:</span>
+                    <p id="modal-mission-text" class="text-xs text-slate-300 font-medium leading-relaxed">รายละเอียดพฤติกรรม</p>
+                </div>
+                
+                <div>
+                    <label for="evidence-input" class="block text-[11px] text-slate-400 mb-1">พิมพ์ระบุพยานสตาฟ / รูปถ่ายของกลาง</label>
+                    <textarea id="evidence-input" rows="2" 
+                              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-red-500 transition-colors"
+                              placeholder="เช่น: มีสตาฟทรายร่วมเห็นเป็นพยาน, โชว์รูปถ่ายแอบถ่ายติดหลัง"></textarea>
+                </div>
+
+                <div class="bg-red-500/10 border border-red-500/20 p-3 rounded-xl text-[11px] text-red-400 flex gap-2.5 items-start">
+                    <i class="fa-solid fa-circle-exclamation text-base mt-0.5 animate-pulse"></i>
+                    <div>
+                        <span class="font-bold block text-xs">ระบบดึงและสืบทอดบัตรสัญญา:</span>
+                        เมื่อปิดคดีคะแนนจะเพิ่มขึ้น 100 คะแนน และระบบคลาวด์ GAS จะนำเป้าหมายคนโดนจับมาต่อท้ายสัญญาล่าของคุณแทนให้ทันที!
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div class="px-5 py-3.5 bg-slate-950 border-t border-slate-800 flex gap-2 justify-end">
+                <button onclick="closeModal()" class="bg-slate-800 hover:bg-slate-750 text-slate-300 text-xs font-semibold px-4 py-2 rounded-xl transition-colors">
+                    ยกเลิก
+                </button>
+                <button id="btn-confirm-complete" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-5 py-2 rounded-xl transition-colors">
+                    ส่งบันทึกรายงานปิดคดี!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Printable Output Area (Only visible on Printing Media) -->
+    <div id="print-area" class="hidden p-6 bg-white text-black min-h-screen">
+        <div class="text-center mb-6 border-b-2 border-black pb-4">
+            <h1 class="text-2xl font-bold tracking-widest uppercase">SPY HUNTER - MISSION CONTRACTS</h1>
+            <p class="text-xs text-gray-600 mt-1">เอกสารนำจับจำแนกรายบุคคลสำหรับกิจกรรมปฏิบัติการลับค่าย (สแกนและตัดตามรอยประ)</p>
+        </div>
+        
+        <!-- Printable Grid of Cards -->
+        <div id="print-cards-grid" class="grid grid-cols-2 gap-4">
+            <!-- Dynamic Black-and-white cards will be injected here for printing -->
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Google Apps Script Integration Client Scripts -->
+    <script type="module">
+        // =================================================================
+        // ⚠️ โดเมน API ของ GOOGLE APPS SCRIPT WEB APP 
+        // ให้นำลิงก์ URL ที่ได้หลังจากการกดยอมรับสิทธิ์การประเมินและ Deploy (Web App) บนชีตของคุณมาวางตรงนี้แทนคำว่า "DUMMY" เพื่อระบบทำงานออนไลน์เต็มระบบครับ
+        // =================================================================
+        const APPS_SCRIPT_URL = "https://script.googleusercontent.com/macros/echo?user_content_key=AUkAhnSY3zo3shKM1-7dlqrtBdd-3nas5knjpL4U0QCd3HKaMK3684QVMtcMeianEF7MAP1iXn-3WJGSto2jUQIyqP_KBD6aWORu3RVgx7eSLNs_EOT0d1NPyvJVEiE_IVHZTztRV2HrELxcQaxvPJy4aTONLrHWAoefg8-Kn99m68i-baGkCB2DDsuZNyawYDLmHHHbhTLFK6LNLWeV17Oco8_Korh8IVf4TuTawZGataJp9T_p6a_ln_5AKk2gmAEsnTJyekcIZ-XAr0Upofs&lib=M3sRrpnM-c5_dmO0tuKO8QzuhSLysoz51"; 
+
+        // Local State
+        let players = [];
+        let gameStarted = false;
+        let loggedInPlayerName = sessionStorage.getItem('spy_hunter_active_codename') || '';
+        let loggedInPlayerId = sessionStorage.getItem('spy_hunter_active_id') || '';
+        let adminPasscode = sessionStorage.getItem('spy_hunter_admin_pass') || '';
+        let isSystemAdmin = false; // จะเช็กจริงจากข้อมูลการตอบกลับของ GAS
+        
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let activePlayerIdForModal = null;
+        let syncIntervalId = null;
+
+        // UI Binding Objects
+        const loadingScreen = document.getElementById('loading-screen');
+        const loginScreen = document.getElementById('login-screen');
+        const lobbyWaitingScreen = document.getElementById('lobby-waiting-screen');
+        const mainAppContainer = document.getElementById('main-app-container');
+        const loginCodename = document.getElementById('login-codename');
+        const btnLogin = document.getElementById('btn-login');
+        const btnLogout = document.getElementById('btn-logout');
+        const currentUserDisplay = document.getElementById('current-user-display');
+        const lobbyUserWelcome = document.getElementById('lobby-user-welcome');
+        const lobbyConnectedCount = document.getElementById('lobby-connected-count');
+        const lobbyAgentsGrid = document.getElementById('lobby-agents-grid');
+        
+        const statTotalPlayers = document.getElementById('stat-total-players');
+        const statTotalCompleted = document.getElementById('stat-total-completed');
+        const statTotalArrested = document.getElementById('stat-total-arrested');
+        
+        const leaderboardContainer = document.getElementById('leaderboard-container');
+        const loopChainPreview = document.getElementById('loop-chain-preview');
+        const loopStatusBadge = document.getElementById('loop-status-badge');
+        const cardsContainer = document.getElementById('cards-container');
+        const cardsEmptyState = document.getElementById('cards-empty-state');
+        const myCardContent = document.getElementById('my-card-content');
+        const searchPlayerInput = document.getElementById('search-player-input');
+        
+        const btnCloseGm = document.getElementById('btn-close-gm');
+        const gmControlSection = document.getElementById('gm-control-section');
+        const gmPanelBtnText = document.getElementById('gm-panel-btn-text');
+        
+        const lobbyGmPanel = document.getElementById('lobby-gm-panel');
+        const lobbyBtnStart = document.getElementById('lobby-btn-start');
+        const lobbyBtnLogout = document.getElementById('lobby-btn-logout');
+        
+        const btnQuickFill50 = document.getElementById('btn-quick-fill-50');
+        const btnRematchLoop = document.getElementById('btn-rematch-loop');
+        const btnStopGame = document.getElementById('btn-stop-game');
+        const btnResetAll = document.getElementById('btn-reset-all');
+        const btnPrintCards = document.getElementById('btn-print-cards');
+        const printCardsGrid = document.getElementById('print-cards-grid');
+        
+        const verifyModal = document.getElementById('verify-modal');
+        const modalPlayerName = document.getElementById('modal-player-name');
+        const modalTargetName = document.getElementById('modal-target-name');
+        const modalMissionText = document.getElementById('modal-mission-text');
+        const evidenceInput = document.getElementById('evidence-input');
+        const btnConfirmComplete = document.getElementById('btn-confirm-complete');
+
+        const adminAuthModal = document.getElementById('admin-auth-modal');
+        const adminPasscodeInput = document.getElementById('admin-passcode-input');
+        const btnSubmitAdminAuth = document.getElementById('btn-submit-admin-auth');
+
+        const DEFAULT_CRIMES = [
+            "เผลอนั่ง 'กอดอก' (วิธีจับ: เดินไปแตะไหล่แล้วพูดว่า 'คุณถูกจับในข้อหาตั้งการ์ดสูงเกินไป!')",
+            "เผลอหยิบจับ 'โทรศัพท์มือถือ' (วิธีจับ: สบตาแล้วทำท่าตะเบ๊ะทหาร 3 วินาที)",
+            "กำลังยืนหรือนั่ง 'ดื่มน้ำ' (วิธีจับ: ชูนิ้วโป้งคว่ำหัวใส่เป้าหมายทันที)",
+            "หลุดพูดคำว่า 'ร้อน' หรือ 'เหนื่อย' (วิธีจับ: ตบมือ 3 ครั้งต่อหน้าเขาแล้วชี้ตัว)",
+            "เผลอนั่ง 'ไขว่ห้าง' (วิธีจับ: เดินไปแตะข้อเท้าเป้าหมายเบาๆ)",
+            "เผลอปล่อยให้คุณเข้าข้างหลังระยะ 2 เมตร (วิธีจับ: ถ่ายเซลฟี่หันหลังคู่เงียบๆ)",
+            "คุยกับกลุ่มสตาฟค่าย (วิธีจับ: แอบยัดกระดาษเขียนรหัสใส่กระเป๋าหรือฮู้ดเสื้อของเขา)",
+            "เอามือซ้ายสะกิดลูบแก้มหรือคางตัวเอง (วิธีจับ: แตะหูซ้ายตัวเองชี้ประจันหน้า)",
+            "สบตาประจันหน้ากับคุณ (วิธีจับ: จ้องตานิ่งๆ 5 วินาที แล้วพูดว่า 'Target Lock!')",
+            "เดินย้ายเปลี่ยนเก้าอี้ที่นั่งนั่ง (วิธีจับ: ตะโกนเบาๆ ว่า 'หยุดนิ่งๆ อยู่ในความควบคุมแล้ว!')",
+            "หัวเราะเสียงดัง (วิธีจับ: เข้าไปหัวเราะประสานเสียงด้วยกัน 2 วินาทีแล้วชี้)"
+        ];
+
+        // Helper: Toast Message
+        function createToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `p-3 rounded-xl border flex items-center gap-2 shadow-xl transition-all duration-300 transform translate-y-2 text-xs font-semibold max-w-xs pointer-events-auto bg-slate-900 border-slate-800 z-50`;
+            let icon = '';
+            if (type === 'success') {
+                icon = '<i class="fa-solid fa-handcuffs text-red-500 text-sm animate-bounce"></i>';
+            } else if (type === 'warning') {
+                icon = '<i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm"></i>';
+            } else {
+                icon = '<i class="fa-solid fa-bell text-blue-400 text-sm"></i>';
+            }
+            toast.innerHTML = `${icon} <span class="text-slate-200">${message}</span>`;
+            document.getElementById('toast-container').appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function getRandomCrime() {
+            const index = Math.floor(Math.random() * DEFAULT_CRIMES.length);
+            return DEFAULT_CRIMES[index];
+        }
+
+        // -----------------------------------------------------------------
+        // 📡 GAS NETWORK COMMUNICATION LAYER (ส่งคำสั่งไปยัง Apps Script Web App)
+        // -----------------------------------------------------------------
+        async function sendGasRequest(action, payload = {}) {
+            if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                console.warn("⚠️ โปรดเชื่อมต่อ URL ของ Google Apps Script ที่ Deploy เสร็จแล้วในส่วนโค้ดด้านบน");
+                return null;
+            }
+            try {
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify({ action, adminPass: adminPasscode, ...payload })
+                });
+                const result = await response.json();
+                if (result && result.status === 'success') {
+                    return result;
+                } else {
+                    createToast(result.message || 'เกิดข้อผิดพลาดจากฝั่งสคริปต์ Google Sheets', 'warning');
+                    return null;
+                }
+            } catch (err) {
+                console.error("GAS Connection Error: ", err);
+                createToast("ไม่สามารถเชื่อมต่อ Google Apps Script Web App ได้", "warning");
+                return null;
+            }
+        }
+
+        // ดึงข้อมูลสถานะและรายชื่อทั้งหมดจาก Google Sheets มาอัปเดตบอร์ด
+        async function fetchSystemData() {
+            if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                // โหมดพัฒนาเดโม่จำลองชั่วคราว (Fallback ในพรีวิว Canvas)
+                if (players.length === 0 && sessionStorage.getItem('simulated_players')) {
+                    players = JSON.parse(sessionStorage.getItem('simulated_players'));
+                    gameStarted = sessionStorage.getItem('simulated_game_started') === 'true';
+                }
+                loadingScreen.classList.add('hidden');
+                evaluateScreenStates();
+                renderAll();
+                return;
+            }
+
+            try {
+                // ส่ง viewerId และ adminPass ไปที่ doGet เพื่อให้หลังบ้านคัดกรองข้อมูลเป้าหมายมาให้เฉพาะรายบุคคล ป้องกันผู้เล่นแฮกดูเป้าหมายคนอื่นผ่านเครือข่าย!
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=getData&viewerId=${loggedInPlayerId}&adminPass=${adminPasscode}`);
+                const result = await response.json();
+                if (result && result.status === 'success') {
+                    players = result.players || [];
+                    gameStarted = result.gameStarted || false;
+                    isSystemAdmin = result.isAdmin || false;
+                    
+                    evaluateScreenStates();
+                    renderAll();
+                }
+            } catch (err) {
+                console.error("Data retrieval failed:", err);
+            } finally {
+                loadingScreen.classList.add('hidden');
+            }
+        }
+
+        // เริ่มต้นการดึงข้อมูลและทำระบบ Autorefresh วนลูปตรวจสอบข้อมูลบน Google Sheet ทุกๆ 8 วินาที
+        function initRealtimePolling() {
+            fetchSystemData();
+            if (syncIntervalId) clearInterval(syncIntervalId);
+            syncIntervalId = setInterval(fetchSystemData, 8000);
+        }
+
+        // ตรวจสอบและประเมินสิทธิ์การแสดงผลของหน้าจอ (Lobby, Login, Main Game)
+        function evaluateScreenStates() {
+            if (!loggedInPlayerName && !isSystemAdmin) {
+                loginScreen.classList.remove('hidden');
+                lobbyWaitingScreen.classList.add('hidden');
+                mainAppContainer.classList.add('hidden');
+                return;
+            }
+
+            loginScreen.classList.add('hidden');
+            
+            // กรณีเป็นแอดมิน (สตาฟควบคุมส่วนกลาง) ให้ข้ามหน้าล็อบบี้ตรงสู่แผงประมวลผลทันที
+            if (isSystemAdmin) {
+                lobbyWaitingScreen.classList.add('hidden');
+                mainAppContainer.classList.remove('hidden');
+                gmControlSection.classList.remove('hidden');
+                gmPanelBtnText.textContent = "แผงควบคุมสตาฟ/GM มีผลงานแบบเรียลไทม์ (ADMIN)";
+                currentUserDisplay.textContent = loggedInPlayerName || "GM_ADMIN_CONTROL";
+                return;
+            }
+
+            // ผู้เล่นทั่วไป
+            if (!gameStarted) {
+                lobbyWaitingScreen.classList.remove('hidden');
+                mainAppContainer.classList.add('hidden');
+                lobbyUserWelcome.textContent = loggedInPlayerName;
+                lobbyConnectedCount.textContent = players.length;
+                
+                // คณะแอดมินหรือสตาฟที่กำลังรอเล่นในล็อบบี้
+                if (loggedInPlayerName.toUpperCase().includes('ADMIN') || loggedInPlayerName.toUpperCase().includes('GM')) {
+                    lobbyGmPanel.classList.remove('hidden');
+                } else {
+                    lobbyGmPanel.classList.add('hidden');
+                }
+                renderLobbyAgentsGrid();
+            } else {
+                lobbyWaitingScreen.classList.add('hidden');
+                mainAppContainer.classList.remove('hidden');
+                currentUserDisplay.textContent = loggedInPlayerName;
+                gmPanelBtnText.textContent = "เปิดแผงสตาฟ/GM ควบคุมส่วนกลาง";
+            }
+        }
+
+        // Render connected agents inside lobby waiting room
+        function renderLobbyAgentsGrid() {
+            if (players.length === 0) {
+                lobbyAgentsGrid.innerHTML = `
+                    <div class="col-span-full text-center py-6 text-xs text-slate-500">
+                        ยังไม่มีเจ้าหน้าที่สแตนด์บายรายงานตัวผ่าน Google Sheet
+                    </div>
+                `;
+                return;
+            }
+
+            lobbyAgentsGrid.innerHTML = players.map(p => {
+                const isMe = p.id === loggedInPlayerId;
+                return `
+                    <div class="flex items-center gap-2 bg-slate-950 border ${isMe ? 'border-amber-500 bg-amber-950/10' : 'border-slate-800'} rounded-xl p-2.5 transition-all animate-pulse">
+                        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                        <div class="truncate text-xs">
+                            <span class="font-bold text-slate-200 block truncate ${isMe ? 'text-amber-400' : ''}">${p.name}</span>
+                            <span class="text-[9px] text-slate-500 font-mono">STANDBY</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // -----------------------------------------------------------------
+        // 🔒 ADMIN AUTHENTICATION DIALOG (ระบบยืนยันสิทธิ์หลังบ้านแอดมิน)
+        // -----------------------------------------------------------------
+        window.openAdminAuthModal = function() {
+            adminAuthModal.classList.remove('hidden');
+            adminPasscodeInput.value = '';
+            adminPasscodeInput.focus();
+        };
+
+        window.closeAdminAuthModal = function() {
+            adminAuthModal.classList.add('hidden');
+        };
+
+        btnSubmitAdminAuth.addEventListener('click', async () => {
+            const typedPass = adminPasscodeInput.value.trim();
+            if (!typedPass) {
+                createToast('กรุณากรอกรหัสผ่านเพื่อเข้าใช้งานโหมดแอดมิน!', 'warning');
+                return;
+            }
+
+            // ทดลองดึงข้อมูลโดยระบุรหัสผ่านแอดมิน เพื่อส่งให้ GAS ประเมินสิทธิ์ความถูกต้องของรหัสผ่าน
+            loadingScreen.classList.remove('hidden');
+            
+            if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                // Demo Mode Fallback
+                if (typedPass === "1234") {
+                    adminPasscode = "1234";
+                    sessionStorage.setItem('spy_hunter_admin_pass', "1234");
+                    isSystemAdmin = true;
+                    createToast('[DEMO โหมด] ปลดล็อกสิทธิ์แอดมินสำเร็จ! (รหัสคือ 1234)', 'success');
+                    closeAdminAuthModal();
+                    evaluateScreenStates();
+                    renderAll();
+                } else {
+                    createToast('รหัสผ่านไม่ถูกต้องในระบบจำลอง (ลองกรอก 1234)', 'warning');
+                }
+                loadingScreen.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=getData&viewerId=${loggedInPlayerId}&adminPass=${typedPass}`);
+                const result = await response.json();
+                if (result && result.status === 'success' && result.isAdmin === true) {
+                    adminPasscode = typedPass;
+                    sessionStorage.setItem('spy_hunter_admin_pass', typedPass);
+                    isSystemAdmin = true;
+                    createToast('ปลดล็อกสิทธิ์ผู้ควบคุมระบบค่ายและปลดล็อกเป้าหมายสายลับสำเร็จ!', 'success');
+                    closeAdminAuthModal();
+                    initRealtimePolling(); // ดึงข้อมูลใหม่หลังสิทธิ์ถูกยกระดับเพื่อโชว์การ์ดเป้าหมายทั้งหมดในแคมป์
+                } else {
+                    createToast('รหัสผ่านแอดมินไม่ถูกต้อง! กรุณาตรวจสอบอีกครั้ง หรือแก้ไขบน Google Sheet ตาราง Settings', 'warning');
+                }
+            } catch (err) {
+                console.error("Admin Authentication Failed:", err);
+                createToast("ไม่สามารถยืนยันสิทธิ์กับ Apps Script ได้", "warning");
+            } finally {
+                loadingScreen.classList.add('hidden');
+            }
+        });
+
+        adminPasscodeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                btnSubmitAdminAuth.click();
+            }
+        });
+
+        // -----------------------------------------------------------------
+        // 🎮 GAME ACTIONS TO APPS SCRIPT
+        // -----------------------------------------------------------------
+        
+        // ล็อกอินหรือลงทะเบียนรายชื่อเข้า Google Sheets
+        async function authenticateAgent(name) {
+            if (!name) return;
+            loadingScreen.classList.remove('hidden');
+
+            const result = await sendGasRequest('login', { name });
+            if (result) {
+                loggedInPlayerName = result.playerName;
+                loggedInPlayerId = result.id;
+                sessionStorage.setItem('spy_hunter_active_codename', result.playerName);
+                sessionStorage.setItem('spy_hunter_active_id', result.id);
+                createToast(`ลงชื่อเข้าประจำการ Agent "${result.playerName}" บน Google Sheet สำเร็จ!`, 'success');
+                initRealtimePolling();
+            } else {
+                // Demo fallback if Apps Script URL is empty
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    loggedInPlayerName = name;
+                    loggedInPlayerId = crypto.randomUUID();
+                    sessionStorage.setItem('spy_hunter_active_codename', name);
+                    sessionStorage.setItem('spy_hunter_active_id', loggedInPlayerId);
+                    
+                    if (!players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+                        players.push({
+                            id: loggedInPlayerId,
+                            name: name,
+                            targetId: '',
+                            targetName: '',
+                            currentMission: 'รอ GM จัดสรรวงล้อเริ่มเกม',
+                            score: 0,
+                            completedCount: 0,
+                            isArrested: false
+                        });
+                        sessionStorage.setItem('simulated_players', JSON.stringify(players));
+                    }
+                    createToast(`[DEMO โหมด] ล็อกอินเข้าทดสอบล็อบบี้แล้ว`, 'info');
+                    evaluateScreenStates();
+                    renderAll();
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        }
+
+        // สั่งปล่อยตัวและจับคู่ผู้ล่าและคดีความผิด (Start Game)
+        async function handleStartGame() {
+            if (players.length < 2) {
+                createToast('ต้องการรายชื่อสายลับอย่างน้อย 2 คนขึ้นไปก่อนสั่งปฏิบัติการ!', 'warning');
+                return;
+            }
+            loadingScreen.classList.remove('hidden');
+            const result = await sendGasRequest('startGame');
+            if (result) {
+                createToast('จัดระบบสลากและสั่งปล่อยตัวเจ้าหน้าที่รอบค่ายสำเร็จ!', 'success');
+                fetchSystemData();
+            } else {
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    gameStarted = true;
+                    sessionStorage.setItem('simulated_game_started', 'true');
+                    buildSimulatedAssassinChain();
+                    createToast('[DEMO โหมด] จำลองการจับคู่แบบลูกโซ่สำเร็จ!', 'success');
+                    evaluateScreenStates();
+                    renderAll();
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        }
+
+        // สั่งดึงผู้เล่นทั้งหมดกลับห้อง Lobby และล้างเป้าหมายเดิม
+        async function handleStopGame() {
+            if (!confirm('คุณต้องการปิดสัญญาปฏิบัติการรอบนี้ชั่วคราว เพื่อดึงทุกคนกลับห้อง Lobby เตรียมตัวใหม่ใช่หรือไม่?')) return;
+            loadingScreen.classList.remove('hidden');
+            const result = await sendGasRequest('stopGame');
+            if (result) {
+                createToast('ปิดระบบสัญญาล่า และดึงทุกคนกลับสู่ล็อบบี้เตรียมการเรียบร้อย', 'info');
+                fetchSystemData();
+            } else {
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    gameStarted = false;
+                    sessionStorage.setItem('simulated_game_started', 'false');
+                    players.forEach(p => {
+                        p.targetId = '';
+                        p.targetName = '';
+                    });
+                    sessionStorage.setItem('simulated_players', JSON.stringify(players));
+                    createToast('[DEMO โหมด] ยกเลิกหมายจับเดิมทั้งหมดและกลับเข้าสู่ Lobby', 'info');
+                    evaluateScreenStates();
+                    renderAll();
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        }
+
+        // ปิดคดีจับกุมสำเร็จและส่งรายละเอียดหลักฐานลงชีต
+        async function processConfirmCompleteArrest() {
+            if (!activePlayerIdForModal) return;
+            const hunter = players.find(p => p.id === activePlayerIdForModal);
+            if (!hunter) return;
+
+            const evidenceText = evidenceInput.value.trim() || 'ปิดคดีเรียบร้อย มีพยานบุคคลตรวจสอบพยานหลักฐาน';
+            loadingScreen.classList.remove('hidden');
+
+            const result = await sendGasRequest('arrest', {
+                hunterId: hunter.id,
+                evidence: evidenceText
+            });
+
+            if (result) {
+                createToast(`ปิดคดีสำเร็จ! คะแนนถูกบันทึกขึ้น Google Sheet เรียบร้อย และสืบทอดสิทธิ์การล่าต่อแล้ว!`, 'success');
+                closeModal();
+                fetchSystemData();
+            } else {
+                // Demo Mode local inheritance implementation
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    const victimId = hunter.targetId;
+                    const victim = players.find(p => p.id === victimId);
+                    if (victim) {
+                        victim.isArrested = true;
+                        hunter.score += 100;
+                        hunter.completedCount += 1;
+                        hunter.evidence = evidenceText;
+                        
+                        if (victim.targetId && victim.targetId !== hunter.id) {
+                            hunter.targetId = victim.targetId;
+                            hunter.targetName = victim.targetName;
+                            hunter.currentMission = getRandomCrime();
+                        } else {
+                            // Find fallback target
+                            const potential = players.filter(p => p.id !== hunter.id && !p.isArrested && p.id !== victim.id);
+                            if (potential.length > 0) {
+                                const rnd = potential[Math.floor(Math.random() * potential.length)];
+                                hunter.targetId = rnd.id;
+                                hunter.targetName = rnd.name;
+                            } else {
+                                hunter.targetId = '';
+                                hunter.targetName = 'ผู้คนอื่นๆ ทั้งแคมป์';
+                            }
+                        }
+                        sessionStorage.setItem('simulated_players', JSON.stringify(players));
+                        createToast('[DEMO โหมด] ทำคดีสำเร็จ บันทึกในเบราว์เซอร์ชั่วคราว', 'success');
+                        closeModal();
+                        renderAll();
+                    }
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        }
+
+        // ชำระค่าปรับเกิดใหม่ (Respawn)
+        window.respawnPlayer = async function(id) {
+            loadingScreen.classList.remove('hidden');
+            const result = await sendGasRequest('respawn', { playerId: id });
+            if (result) {
+                createToast('คุณคืนสิทธิ์ตำรวจกองล่า และเปิดหมายนำจับข้อกล่าวหาฉบับใหม่สำเร็จ!', 'success');
+                fetchSystemData();
+            } else {
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    const p = players.find(item => item.id === id);
+                    if (p) {
+                        p.isArrested = false;
+                        const potential = players.filter(item => item.id !== id && !item.isArrested);
+                        if (potential.length > 0) {
+                            const rnd = potential[Math.floor(Math.random() * potential.length)];
+                            p.targetId = rnd.id;
+                            p.targetName = rnd.name;
+                        }
+                        p.currentMission = getRandomCrime();
+                        sessionStorage.setItem('simulated_players', JSON.stringify(players));
+                        createToast('[DEMO โหมด] คืนสิทธิ์ให้ผู้เล่นสำเร็จ', 'success');
+                        renderAll();
+                    }
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        };
+
+        // สลับเป้าหมายรายคนแบบสุ่มใหม่ผ่านคลาวด์ GAS
+        window.rerollSingleTarget = async function(id) {
+            if (!isSystemAdmin) {
+                createToast('คำสั่งควบคุมเป้าหมายรายคนสงวนสิทธิ์เฉพาะสตาฟ/GM เท่านั้น!', 'warning');
+                return;
+            }
+            loadingScreen.classList.remove('hidden');
+            const result = await sendGasRequest('rerollSingle', { playerId: id });
+            if (result) {
+                createToast('ออกหมายนำจับเป้าหมายคดีรายใหม่เข้า Google Sheet สำเร็จแล้ว', 'success');
+                fetchSystemData();
+            } else {
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    const p = players.find(item => item.id === id);
+                    if (p) {
+                        const potential = players.filter(item => item.id !== id);
+                        if (potential.length > 0) {
+                            const rnd = potential[Math.floor(Math.random() * potential.length)];
+                            p.targetId = rnd.id;
+                            p.targetName = rnd.name;
+                        }
+                        p.currentMission = getRandomCrime();
+                        sessionStorage.setItem('simulated_players', JSON.stringify(players));
+                        createToast('[DEMO โหมด] สลับคู่เฉพาะกิจเรียบร้อย', 'success');
+                        renderAll();
+                    }
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        };
+
+        // สั่งล้างข้อมูลทั้งหมดบน Google Sheets
+        async function resetEntireBackendDb() {
+            if (!confirm('🚨 แจ้งเตือนด่วน: คุณกำลังสั่งล้างประวัติอาชญากรรมและรายชื่อทุกคนบน Google Sheets ทั้งหมด! การทำงานนี้ย้อนกลับไม่ได้ แน่ใจใช่หรือไม่?')) return;
+            loadingScreen.classList.remove('hidden');
+            const result = await sendGasRequest('resetDb');
+            if (result) {
+                loggedInPlayerName = '';
+                loggedInPlayerId = '';
+                sessionStorage.removeItem('spy_hunter_active_codename');
+                sessionStorage.removeItem('spy_hunter_active_id');
+                sessionStorage.removeItem('simulated_players');
+                createToast('เคลียร์ฐานข้อมูลบน Google Sheets ทุกแถวเรียบร้อยแล้ว!', 'warning');
+                fetchSystemData();
+            } else {
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    players = [];
+                    gameStarted = false;
+                    sessionStorage.removeItem('simulated_players');
+                    sessionStorage.setItem('simulated_game_started', 'false');
+                    loggedInPlayerName = '';
+                    loggedInPlayerId = '';
+                    sessionStorage.removeItem('spy_hunter_active_codename');
+                    sessionStorage.removeItem('spy_hunter_active_id');
+                    createToast('[DEMO โหมด] ล้างแคชการจำลองเรียบร้อย', 'warning');
+                    evaluateScreenStates();
+                    renderAll();
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        }
+
+        // -----------------------------------------------------------------
+        // 🛠️ MOCK SIMULATION GENERATORS (สำหรับกรณีเดโม่ใน Canvas พรีวิว)
+        // -----------------------------------------------------------------
+        function buildSimulatedAssassinChain() {
+            if (players.length < 2) return;
+            let shuffled = [...players];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            for (let i = 0; i < shuffled.length; i++) {
+                const hunter = players.find(p => p.id === shuffled[i].id);
+                const target = shuffled[(i + 1) % shuffled.length];
+                hunter.targetId = target.id;
+                hunter.targetName = target.name;
+                hunter.currentMission = getRandomCrime();
+                hunter.isArrested = false;
+                hunter.evidence = '';
+            }
+            sessionStorage.setItem('simulated_players', JSON.stringify(players));
+        }
+
+        // สุ่มรายชื่อตัวอย่าง 50 คน บันทึกเข้าเบราว์เซอร์หรือชีตคลาวด์
+        async function injectMockFiftyPlayersToCloud() {
+            const names = [
+                "น้องออม", "สายลับอาร์ม", "หมวดวิน", "จ่าคิม", "น้องออโต้", "สารวัตรฟ้า", "กองปราบแก้ม", "ผู้กองพีม", 
+                "หมวดเก่ง", "น้องครีม", "ผู้กองทราย", "นักสืบเอ็ม", "สิบตำรวจบิว", "บอสเจมส์", "น้องเบสท์", "น้องโฟร์ค", 
+                "จ่าบอย", "ผู้หมวดปาย", "นักสืบโอ๊ต", "สายตรวจนัท", "น้องดิว", "น้องแพรว", "น้องปูเป้", "น้องฟอง", 
+                "น้องคิว", "ผู้กองโดม", "หมวดเชอรี่", "นักสืบตั้ม", "น้องเนย", "น้องมายด์", "จ่าแชมป์", "ผู้กองกอล์ฟ", 
+                "สิบตรีเต้ย", "ผู้กองพลอย", "หมวดพัด", "จ่าตูน", "สายสืบปังปอนด์", "น้องนนท์", "น้องเจ", "น้องนิว", 
+                "น้องบูม", "น้องมาร์ค", "น้องเฟิร์ส", "น้องเอิร์ธ", "น้องกิ๊ฟ", "น้องวิว", "น้องดรีม", "น้องเฟิร์น", 
+                "น้องตาล", "สิบตำรวจแป้ง"
+            ];
+
+            loadingScreen.classList.remove('hidden');
+            const result = await sendGasRequest('bulkAdd', { names });
+            if (result) {
+                createToast(`ส่งรายชื่อ 50 คนขึ้น Google Sheet เรียบร้อย!`, 'success');
+                fetchSystemData();
+            } else {
+                if (APPS_SCRIPT_URL.includes("DUMMY_URL_HERE")) {
+                    players = names.map(name => ({
+                        id: crypto.randomUUID(),
+                        name: name,
+                        targetId: '',
+                        targetName: '',
+                        currentMission: getRandomCrime(),
+                        score: 0,
+                        completedCount: 0,
+                        isArrested: false
+                    }));
+                    sessionStorage.setItem('simulated_players', JSON.stringify(players));
+                    createToast('[DEMO โหมด] จำลองสายลับ 50 คนเข้ารายการรอ', 'success');
+                    renderAll();
+                }
+            }
+            loadingScreen.classList.add('hidden');
+        }
+
+        // -----------------------------------------------------------------
+        // 🎨 RENDERERS (ฟังก์ชันสำหรับการแสดงผลและประมวล UI)
+        // -----------------------------------------------------------------
+        function renderLeaderboard() {
+            if (players.length === 0) {
+                leaderboardContainer.innerHTML = `
+                    <div class="text-center py-6 text-slate-500 text-xs">
+                        <i class="fa-solid fa-folder-open text-xl mb-1.5 block"></i>
+                        ตารางว่างเปล่า กำลังรอสมาชิกร่วมค่ายรายงานตัว
+                    </div>
+                `;
+                return;
+            }
+
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+            leaderboardContainer.innerHTML = sorted.map((p, idx) => {
+                let rankBadge = '';
+                if (idx === 0) rankBadge = '👑';
+                else if (idx === 1) rankBadge = '🥈';
+                else if (idx === 2) rankBadge = '🥉';
+                else rankBadge = `<span class="text-slate-500 cyber-font text-[10px]">#${idx + 1}</span>`;
+
+                return `
+                    <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-850 hover:border-slate-800 transition-colors">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-5 text-center font-bold text-xs">${rankBadge}</div>
+                            <div class="truncate">
+                                <span class="font-bold text-slate-200 text-xs ${p.id === loggedInPlayerId ? 'text-amber-400 font-extrabold' : ''}">${p.name}</span>
+                                <span class="block text-[9px] text-slate-500 truncate">ปิดคดี: ${p.completedCount} • ${p.isArrested ? '❌ ติดคุก' : '🔫 ประจำการ'}</span>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span class="text-xs font-bold text-red-500 cyber-font">${p.score}</span>
+                            <span class="text-[9px] text-slate-500 block -mt-1 font-semibold">PTS</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ประมวลผลโครงข่ายการล่า (แสดงเฉพาะระดับ Admin)
+        function renderLoopChainVisualizer() {
+            if (!isSystemAdmin) {
+                loopChainPreview.innerHTML = `<span class="text-slate-500 text-[10px] italic">🔒 ข้อมูลวงรอบการล่าถูกปกปิดเพื่อความปลอดภัยของปฏิบัติการ (แอดมินเท่านั้นที่มองเห็นได้)</span>`;
+                loopStatusBadge.className = "text-[9px] bg-red-950/40 text-red-400 border border-red-900/40 px-1.5 py-0.2 rounded font-semibold";
+                loopStatusBadge.textContent = "ถูกปิดบัง";
+                return;
+            }
+
+            if (players.length < 2) {
+                loopChainPreview.innerHTML = `<span class="text-slate-500 italic text-xs">ต้องมีผู้เล่นมากกว่า 2 คน เพื่อลากต่อวงโคจรร่วมกัน</span>`;
+                loopStatusBadge.className = "text-[9px] bg-red-950/40 text-red-400 border border-red-900/40 px-1.5 py-0.2 rounded font-semibold";
+                loopStatusBadge.textContent = "สลากไม่พร้อม";
+                return;
+            }
+
+            let visited = new Set();
+            let chainTextArray = [];
+            let current = players[0];
+            
+            while (current && !visited.has(current.id)) {
+                visited.add(current.id);
+                chainTextArray.push(`<span class="${current.id === loggedInPlayerId ? 'text-amber-400 font-extrabold' : 'text-slate-200'}">${current.name}</span>`);
+                current = players.find(p => p.id === current.targetId);
+            }
+
+            if (chainTextArray.length === players.length) {
+                loopStatusBadge.className = "text-[9px] bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 px-1.5 py-0.2 rounded font-semibold";
+                loopStatusBadge.textContent = "เชื่อมต่อ 100%";
+            } else {
+                loopStatusBadge.className = "text-[9px] bg-amber-950/40 text-amber-400 border border-amber-900/40 px-1.5 py-0.2 rounded font-semibold";
+                loopStatusBadge.textContent = "วงย่อยทับซ้อน";
+            }
+
+            loopChainPreview.innerHTML = chainTextArray.join(' <i class="fa-solid fa-arrow-right text-red-500 mx-1"></i> ') + ' <i class="fa-solid fa-arrow-right text-red-500 mx-1"></i> ' + `<span class="text-amber-400 font-bold">${players[0].name}</span>`;
+        }
+
+        function renderGlobalCards() {
+            if (players.length === 0) {
+                cardsContainer.innerHTML = '';
+                cardsEmptyState.classList.remove('hidden');
+                return;
+            }
+
+            cardsEmptyState.classList.add('hidden');
+
+            let filtered = players.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(searchQuery) || 
+                                      (p.targetName && p.targetName.toLowerCase().includes(searchQuery)) ||
+                                      p.currentMission.toLowerCase().includes(searchQuery);
+                if (!matchesSearch) return false;
+                if (currentFilter === 'active') return !p.isArrested;
+                if (currentFilter === 'arrested') return p.isArrested;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                cardsContainer.innerHTML = `
+                    <div class="col-span-1 md:col-span-2 text-center py-10 bg-slate-900/20 border border-slate-850 rounded-2xl">
+                        <i class="fa-solid fa-magnifying-glass text-xl text-slate-600 mb-2 block"></i>
+                        <span class="text-xs text-slate-500">ไม่พบบัตรหมายจับตามเงื่อนไขค้นหา</span>
+                    </div>
+                `;
+                return;
+            }
+
+            cardsContainer.innerHTML = filtered.map(p => {
+                const isArrested = p.isArrested;
+                const isMe = p.id === loggedInPlayerId;
+                
+                return `
+                    <div class="relative bg-slate-900 border ${isMe ? 'border-amber-500/60 shadow-amber-500/5' : (isArrested ? 'border-amber-500/20 opacity-60' : 'border-slate-800')} rounded-2xl p-4 shadow-md flex flex-col justify-between transition-all hover:-translate-y-0.5 animate-fade-in">
+                        
+                        <!-- Overlay when arrested -->
+                        ${isArrested ? `
+                            <div class="absolute inset-0 bg-slate-950/90 rounded-2xl flex flex-col items-center justify-center p-4 z-10 text-center">
+                                <div class="w-8 h-8 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center text-xs mb-1 mx-auto animate-bounce">
+                                    <i class="fa-solid fa-handcuffs"></i>
+                                </div>
+                                <h4 class="text-xs font-bold text-amber-400">ติดคุกชั่วคราว!</h4>
+                                <p class="text-[9px] text-slate-500">รอชำระค่าปรับเกิดใหม่บนหน้าจอเจ้าตัว เพื่อคืนสิทธิ์</p>
+                            </div>
+                        ` : ''}
+
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-ninja text-red-500"></i>
+                                    ${p.name}
+                                    ${isMe ? '<span class="text-[8px] bg-amber-500 text-slate-950 px-1 py-0.2 rounded font-bold">ME</span>' : ''}
+                                </h3>
+                                <span class="text-[8px] text-slate-500 uppercase">AGENT ID: ${p.id.substring(0, 5).toUpperCase()}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-bold text-amber-500 cyber-font">${p.score}</span>
+                                <span class="text-[8px] text-slate-500 block -mt-1 font-semibold">BOUNTY</span>
+                            </div>
+                        </div>
+
+                        <!-- Target Box (จะเซนเซอร์บนคลาวด์อัตโนมัติหากผู้เรียกเป็นผู้เล่นอื่น) -->
+                        <div class="bg-red-950/20 border border-red-900/30 rounded-xl p-2 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-crosshairs text-red-400 text-[10px]"></i>
+                            <div class="min-w-0">
+                                <span class="text-[8px] text-red-400 font-bold uppercase block tracking-wider leading-none">แอบตามสืบเป้าหมาย:</span>
+                                <span class="text-xs font-bold text-amber-400 truncate block">${p.targetName || 'สิทธิ์ล็อบบี้'}</span>
+                            </div>
+                        </div>
+
+                        <!-- Behavioral trigger -->
+                        <div class="bg-slate-950 rounded-xl p-2 border border-slate-850 mb-3 flex-grow text-xs">
+                            <span class="text-[8px] text-slate-500 block font-bold mb-0.5">ข้อหาพฤติกรรม:</span>
+                            <p class="text-[10px] text-slate-300 leading-normal">${p.currentMission}</p>
+                            ${p.evidence ? `
+                                <div class="mt-2 pt-1 border-t border-slate-900 text-[9px] text-emerald-400 italic">
+                                    หลักฐาน: ${p.evidence}
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="flex gap-2 text-[10px]">
+                            ${isSystemAdmin ? `
+                                <button onclick="rerollSingleTarget('${p.id}')" class="flex-1 bg-slate-800 hover:bg-slate-750 text-slate-300 py-1.5 rounded-lg border border-slate-700/60 transition-colors font-bold">
+                                    สลับเป้าหมาย
+                                </button>
+                            ` : ''}
+                            
+                            ${isMe ? `
+                                <button onclick="openVerifyModal('${p.id}')" class="flex-grow bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 rounded-lg transition-colors">
+                                    ปิดคดีจับกุมสำเร็จ
+                                </button>
+                            ` : `
+                                <div class="text-center text-[10px] text-slate-500 py-1.5 w-full bg-slate-950 rounded-lg border border-slate-900 font-mono select-none">
+                                    🔒 ENCRYPTED DATA
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Current Agent's warrant on phone
+        function renderMyPersonalCard() {
+            const myData = players.find(p => p.id === loggedInPlayerId);
+            
+            if (!myData) {
+                myCardContent.innerHTML = `
+                    <div class="text-center py-4 text-xs text-slate-500">
+                        <i class="fa-solid fa-user-slash text-lg mb-1 block text-slate-600"></i>
+                        ชื่อล็อกอินของคุณยังไม่ได้รับอนุมัติในกลุ่มเป้าหมายสบตาคดี 
+                    </div>
+                `;
+                return;
+            }
+
+            if (myData.isArrested) {
+                myCardContent.innerHTML = `
+                    <div class="text-center py-6 bg-amber-950/10 border border-amber-500/20 rounded-xl p-4">
+                        <div class="w-10 h-10 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center text-base mb-2 animate-bounce mx-auto">
+                            <i class="fa-solid fa-handcuffs"></i>
+                        </div>
+                        <h4 class="text-xs font-bold text-amber-400">คุณโดนจับกุมตัวแล้ว!</h4>
+                        <p class="text-[10px] text-slate-400 mt-1">เป้าหมายจับกุมของคุณปิดคดีแล้ว ส่งหลักฐานเคลมชื่อคุณลงชีตเรียบร้อย</p>
+                        <button onclick="respawnPlayer('${myData.id}')" class="mt-3 w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold py-2 rounded-xl transition-all active:scale-95">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> จ่ายค่าปรับเพื่อเกิดใหม่!
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            myCardContent.innerHTML = `
+                <div class="space-y-3 animate-fade-in">
+                    <div class="flex justify-between items-center bg-slate-950/80 p-2.5 rounded-xl border border-slate-850">
+                        <div>
+                            <span class="text-[9px] text-slate-500 block font-bold">ชื่อสายสืบของคุณ:</span>
+                            <span class="text-xs font-bold text-slate-200">${myData.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[9px] text-slate-500 block font-bold">คะแนนนำจับสะสม:</span>
+                            <span class="text-xs font-bold text-red-500 cyber-font">${myData.score} Bounty</span>
+                        </div>
+                    </div>
+
+                    <!-- Target Alert -->
+                    <div class="bg-red-950/20 border border-red-900/40 rounded-xl p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400 flex-shrink-0 animate-pulse">
+                            <i class="fa-solid fa-crosshairs text-xs"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[8px] text-red-400 font-bold uppercase block tracking-wider animate-pulse">🎯 เป้าหมายสูงสุดที่คุณต้องจับกุม:</span>
+                            <span class="text-sm font-extrabold text-amber-400 block truncate">${myData.targetName || 'ไม่มีเป้าหมาย'}</span>
+                        </div>
+                    </div>
+
+                    <!-- Behaviors To Hunt -->
+                    <div class="bg-slate-950 rounded-xl p-3 border border-slate-850 space-y-1">
+                        <span class="text-[9px] text-slate-500 font-bold block uppercase">พฤติกรรมความผิดที่ต้องหาของกลาง:</span>
+                        <p class="text-[11px] text-slate-300 leading-relaxed font-semibold">${myData.currentMission || 'รอ GM อัปเดตและเริ่มสบตาจับคู่...'}</p>
+                    </div>
+
+                    <!-- Action Trigger -->
+                    ${myData.targetId ? `
+                        <button onclick="openVerifyModal('${myData.id}')" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs active:scale-[0.98]">
+                            <i class="fa-solid fa-handcuffs"></i> ดำเนินการจับกุมตัวเป้าหมาย!
+                        </button>
+                    ` : `
+                        <p class="text-center text-[10px] text-slate-500">โปรดรอแอดมินสบตากดเริ่มเปิดหมายจับผ่านตารางชีต</p>
+                    `}
+                </div>
+            `;
+        }
+
+        // -----------------------------------------------------------------
+        // 🚀 ATTACH LOCAL EVENT LISTENERS
+        // -----------------------------------------------------------------
+        btnLogin.addEventListener('click', () => {
+            const name = loginCodename.value.trim();
+            if (name) authenticateAgent(name);
+        });
+
+        loginCodename.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const name = loginCodename.value.trim();
+                if (name) authenticateAgent(name);
+            }
+        });
+
+        btnLogout.addEventListener('click', () => {
+            loggedInPlayerName = '';
+            loggedInPlayerId = '';
+            isSystemAdmin = false;
+            sessionStorage.removeItem('spy_hunter_active_codename');
+            sessionStorage.removeItem('spy_hunter_active_id');
+            sessionStorage.removeItem('spy_hunter_admin_pass');
+            adminPasscode = '';
+            createToast('คุณออกจากระบบกองสืบคดีแล้ว', 'info');
+            evaluateScreenStates();
+            loginCodename.value = '';
+            renderAll();
+        });
+
+        lobbyBtnLogout.addEventListener('click', () => {
+            loggedInPlayerName = '';
+            loggedInPlayerId = '';
+            isSystemAdmin = false;
+            sessionStorage.removeItem('spy_hunter_active_codename');
+            sessionStorage.removeItem('spy_hunter_active_id');
+            sessionStorage.removeItem('spy_hunter_admin_pass');
+            adminPasscode = '';
+            createToast('ออกจากห้องสแตนด์บายล็อบบี้แล้ว', 'info');
+            evaluateScreenStates();
+            loginCodename.value = '';
+            renderAll();
+        });
+
+        searchPlayerInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.toLowerCase().trim();
+            renderGlobalCards();
+        });
+
+        btnCloseGm.addEventListener('click', () => {
+            gmControlSection.classList.add('hidden');
+        });
+
+        btnQuickFill50.addEventListener('click', injectMockFiftyPlayersToCloud);
+        btnRematchLoop.addEventListener('click', handleStartGame);
+        lobbyBtnStart.addEventListener('click', handleStartGame);
+        btnStopGame.addEventListener('click', handleStopGame);
+        btnResetAll.addEventListener('click', resetEntireBackendDb);
+        btnPrintCards.addEventListener('click', printAllAgentWarrants);
+        btnConfirmComplete.addEventListener('click', processConfirmCompleteArrest);
+
+        window.filterCards = function(type) {
+            currentFilter = type;
+            ['all', 'active', 'arrested'].forEach(t => {
+                const btn = document.getElementById(`filter-btn-${t}`);
+                if (t === type) {
+                    btn.className = "px-3 py-1.5 rounded-lg bg-red-600 text-white transition-colors";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors";
+                }
+            });
+            renderGlobalCards();
+        };
+
+        window.onload = function() {
+            initRealtimePolling();
+        }
+    </script>
+</body>
+</html>
